@@ -94,12 +94,12 @@ class FileImportService {
         if (row.length >= 6) {
           questions.add(Question(
             bankId: bankId,
-            question: row[0]?.value.toString() ?? '',
-            optionA: row[1]?.value.toString() ?? '',
-            optionB: row[2]?.value.toString() ?? '',
-            optionC: row[3]?.value.toString() ?? '',
-            optionD: row[4]?.value.toString() ?? '',
-            answer: row[5]?.value.toString() ?? '',
+            question: row[0]?.value?.toString() ?? '',
+            optionA: row[1]?.value?.toString() ?? '',
+            optionB: row[2]?.value?.toString() ?? '',
+            optionC: row[3]?.value?.toString() ?? '',
+            optionD: row[4]?.value?.toString() ?? '',
+            answer: row[5]?.value?.toString() ?? '',
           ));
         }
       }
