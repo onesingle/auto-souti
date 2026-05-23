@@ -1,63 +1,61 @@
 import 'package:flutter/material.dart';
+import 'screens/question_bank_screen.dart';
 
 void main() {
-  runApp(const AutoSoutiApp());
+  runApp(const MyApp());
 }
 
-class AutoSoutiApp extends StatelessWidget {
-  const AutoSoutiApp({super.key});
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: '录屏搜题',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+        primarySwatch: Colors.green,
         useMaterial3: true,
       ),
-      home: const HomePage(),
+      home: const HomeScreen(),
     );
   }
 }
 
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('录屏搜题'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
       ),
-      body: const Center(
+      body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.screen_search_desktop_outlined,
-              size: 100,
-              color: Colors.blue,
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const QuestionBankScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.library_books),
+              label: const Text('题库管理'),
             ),
-            SizedBox(height: 20),
-            Text(
-              '录屏搜题 App',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            SizedBox(height: 10),
-            Text(
-              '导入题库，录屏自动识别题目',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                // TODO: 实现录屏功能
+              },
+              icon: const Icon(Icons.screen_share),
+              label: const Text('开始录屏'),
             ),
           ],
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          // TODO: Start screen recording
-        },
-        icon: const Icon(Icons.fiber_manual_record),
-        label: const Text('开始录屏'),
       ),
     );
   }
