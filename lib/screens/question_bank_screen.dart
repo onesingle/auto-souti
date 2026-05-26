@@ -25,11 +25,22 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
 
   Future<void> _loadQuestionBanks() async {
     setState(() => _isLoading = true);
-    final banks = await _dbService.getAllQuestionBanks();
-    setState(() {
-      _questionBanks = banks;
-      _isLoading = false;
-    });
+    try {
+      final banks = await _dbService.getAllQuestionBanks();
+      setState(() {
+        _questionBanks = banks;
+      });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('加载题库失败: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   Future<void> _importQuestionBank() async {
@@ -41,14 +52,15 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       context: context,
       builder: (context) => const _NameDialog(),
     );
-    if (name == null || name.isEmpty) return;
+    if (name == null || name.trim().isEmpty) return;
+    final trimmedName = name.trim();
 
     setState(() => _isLoading = true);
 
     try {
       // 创建题库
       final bank = QuestionBank(
-        name: name,
+        name: trimmedName,
         importTime: DateTime.now(),
       );
       final bankId = await _dbService.insertQuestionBank(bank);
@@ -73,13 +85,10 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
       await _loadQuestionBanks();
     } catch (e) {
       if (mounted) {
+        setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('导入失败: $e')),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
       }
     }
   }
@@ -104,8 +113,17 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     );
 
     if (confirmed == true) {
-      await _dbService.deleteQuestionBank(bank.id!);
-      await _loadQuestionBanks();
+      if (bank.id == null) return;
+      try {
+        await _dbService.deleteQuestionBank(bank.id!);
+        await _loadQuestionBanks();
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('删除失败: $e')),
+          );
+        }
+      }
     }
   }
 
@@ -130,6 +148,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                   itemBuilder: (context, index) {
                     final bank = _questionBanks[index];
                     return ListTile(
+                      key: ValueKey(bank.id),
                       title: Text(bank.name),
                       subtitle: Text('${bank.questionCount} 道题目'),
                       trailing: IconButton(

@@ -41,3 +41,19 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Android build files
+/android/.gradle/
+/android/build/
+/android/local.properties
+
+# Superpowers plugin
+.superpowers/
+
+# Build outputs
+*.apk
+*.aab
+*.jar
+
+# iOS (if not needed)
+/ios/

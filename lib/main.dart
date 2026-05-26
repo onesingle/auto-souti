@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'screens/question_bank_screen.dart';
+import 'screens/capture_screen.dart';
+import 'screens/search_result_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/search_history_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -49,10 +53,54 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
             ElevatedButton.icon(
               onPressed: () {
-                // TODO: 实现录屏功能
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const CaptureScreen(),
+                  ),
+                );
               },
               icon: const Icon(Icons.screen_share),
-              label: const Text('开始录屏'),
+              label: const Text('录屏搜题'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SearchResultScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.search),
+              label: const Text('搜题测试'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SettingsScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.settings),
+              label: const Text('设置'),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const SearchHistoryScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.history),
+              label: const Text('搜题记录'),
             ),
           ],
         ),

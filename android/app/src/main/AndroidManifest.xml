@@ -5,6 +5,7 @@
 
     <!-- 浮窗权限 -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- 存储权限 -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
@@ -43,6 +44,7 @@
         <!-- 浮窗服务 -->
         <service
             android:name=".services.OverlayService"
+            android:foregroundServiceType="mediaProjection"
             android:exported="false" />
 
         <meta-data
