@@ -3,6 +3,7 @@ import '../models/question_bank.dart';
 import '../models/question.dart';
 import '../services/database_service.dart';
 import '../services/file_import_service.dart';
+import 'question_detail_screen.dart';
 
 class QuestionBankScreen extends StatefulWidget {
   const QuestionBankScreen({super.key});
@@ -151,6 +152,15 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
                       key: ValueKey(bank.id),
                       title: Text(bank.name),
                       subtitle: Text('${bank.questionCount} 道题目'),
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                QuestionDetailScreen(bank: bank),
+                          ),
+                        );
+                      },
                       trailing: IconButton(
                         icon: const Icon(Icons.delete),
                         onPressed: () => _deleteQuestionBank(bank),

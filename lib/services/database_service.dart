@@ -131,6 +131,16 @@ class DatabaseService {
     return List.generate(maps.length, (i) => Question.fromMap(maps[i]));
   }
 
+  Future<List<Question>> getQuestionsByBankId(int bankId) async {
+    final db = await database;
+    final List<Map<String, dynamic>> maps = await db.query(
+      'questions',
+      where: 'bank_id = ?',
+      whereArgs: [bankId],
+    );
+    return List.generate(maps.length, (i) => Question.fromMap(maps[i]));
+  }
+
   // 搜索记录操作
   Future<int> insertSearchHistory(SearchResult result) async {
     final db = await database;
