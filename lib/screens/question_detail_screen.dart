@@ -28,6 +28,7 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     setState(() => _isLoading = true);
     try {
       final questions = await _dbService.getQuestionsByBankId(widget.bank.id!);
+      if (!mounted) return;
       setState(() {
         _questions = questions;
       });
@@ -59,10 +60,8 @@ class _QuestionDetailScreenState extends State<QuestionDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (question.optionA != null) Text('A. ${question.optionA}'),
-        if (question.optionB != null) Text('B. ${question.optionB}'),
-        if (question.optionC != null) Text('C. ${question.optionC}'),
-        if (question.optionD != null) Text('D. ${question.optionD}'),
+        for (final option in question.options.entries)
+          Text('${option.key}. ${option.value}'),
         const SizedBox(height: 4),
         Text(
           '正确答案: ${question.answer}',

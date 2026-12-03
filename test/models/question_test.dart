@@ -3,6 +3,22 @@ import 'package:auto_souti/models/question.dart';
 
 void main() {
   group('Question', () {
+    test('额外选项可序列化且兼容旧数据库记录', () {
+      final question = Question(
+        bankId: 1,
+        question: '多选题',
+        optionA: '甲',
+        optionB: '乙',
+        extraOptions: ['戊', '', '庚'],
+        answer: 'AEG',
+      );
+      final restored = Question.fromMap(question.toMap());
+      expect(restored.extraOptions, ['戊', '', '庚']);
+      expect(restored.options, {'A': '甲', 'B': '乙', 'E': '戊', 'G': '庚'});
+      final legacyMap = question.toMap()..remove('extra_options');
+      expect(Question.fromMap(legacyMap).extraOptions, isEmpty);
+    });
+
     test('creates instance with required fields', () {
       final q = Question(
         bankId: 1,

@@ -1,7 +1,7 @@
 name: auto_souti
 description: 录屏搜题 App
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.0.3+4
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -17,6 +17,8 @@ dependencies:
   shared_preferences: ^2.2.0
   csv: ^5.1.0
   excel: ^4.0.0
+  archive: ^3.6.1
+  xml: ^6.6.1
 
 dev_dependencies:
   flutter_test:

@@ -19,12 +19,19 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
     final query = _controller.text.trim();
     if (query.isEmpty) return;
 
+    if (_isSearching) return;
     setState(() => _isSearching = true);
 
     try {
       final result = await _searchService.search(query);
       if (mounted) {
         setState(() => _result = result);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('搜题失败，请稍后重试')),
+        );
       }
     } finally {
       if (mounted) {
@@ -45,28 +52,30 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
       appBar: AppBar(
         title: const Text('搜题测试'),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _controller,
-              decoration: InputDecoration(
-                labelText: '输入题目',
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.search),
-                  onPressed: _search,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _controller,
+                decoration: InputDecoration(
+                  labelText: '输入题目',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: _isSearching ? null : _search,
+                  ),
                 ),
+                onSubmitted: (_) => _search(),
               ),
-              onSubmitted: (_) => _search(),
-            ),
-            const SizedBox(height: 20),
-            if (_isSearching)
-              const Center(child: CircularProgressIndicator())
-            else if (_result != null)
-              _buildResultCard(),
-          ],
+              const SizedBox(height: 20),
+              if (_isSearching)
+                const Center(child: CircularProgressIndicator())
+              else if (_result != null)
+                _buildResultCard(),
+            ],
+          ),
         ),
       ),
     );
@@ -85,7 +94,7 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
             ),
             const SizedBox(height: 10),
             if (_result!.isFound) ...[
-              Text(
+              SelectableText(
                 '答案: ${_result!.answer}',
                 style: const TextStyle(
                   color: Colors.green,
@@ -98,9 +107,9 @@ class _SearchResultScreenState extends State<SearchResultScreen> {
                 style: const TextStyle(color: Colors.grey),
               ),
             ] else
-              const Text(
-                '未找到答案',
-                style: TextStyle(
+              Text(
+                '未找到答案${_result!.source == null ? '' : '：${_result!.source}'}',
+                style: const TextStyle(
                   color: Colors.red,
                   fontSize: 18,
                 ),

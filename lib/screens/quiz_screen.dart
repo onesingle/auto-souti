@@ -98,9 +98,7 @@ class _QuizScreenState extends State<QuizScreen> {
               if (_getOptionIcon(option) != null)
                 Icon(
                   _getOptionIcon(option),
-                  color: option == question.answer
-                      ? Colors.green
-                      : Colors.red,
+                  color: option == question.answer ? Colors.green : Colors.red,
                 ),
             ],
           ),
@@ -139,14 +137,8 @@ class _QuizScreenState extends State<QuizScreen> {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: 16.0),
             children: [
-              if (question.optionA != null)
-                _buildOptionCard('A', question.optionA!),
-              if (question.optionB != null)
-                _buildOptionCard('B', question.optionB!),
-              if (question.optionC != null)
-                _buildOptionCard('C', question.optionC!),
-              if (question.optionD != null)
-                _buildOptionCard('D', question.optionD!),
+              for (final option in question.options.entries)
+                _buildOptionCard(option.key, option.value),
             ],
           ),
         ),
@@ -167,10 +159,9 @@ class _QuizScreenState extends State<QuizScreen> {
                   icon: Icon(_currentIndex == widget.questions.length - 1
                       ? Icons.flag
                       : Icons.arrow_forward),
-                  label: Text(
-                      _currentIndex == widget.questions.length - 1
-                          ? '完成'
-                          : '下一题'),
+                  label: Text(_currentIndex == widget.questions.length - 1
+                      ? '完成'
+                      : '下一题'),
                 ),
             ],
           ),

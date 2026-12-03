@@ -1,6 +1,8 @@
 import '../models/question.dart';
 import '../models/search_result.dart';
 import 'database_service.dart';
+import 'online_search_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class SearchService {
   static final SearchService _instance = SearchService._internal();
@@ -8,11 +10,42 @@ class SearchService {
   SearchService._internal();
 
   final DatabaseService _dbService = DatabaseService();
+  final OnlineSearchService _onlineService = OnlineSearchService();
+
+  late Future<List<Question>> Function(String, {int limit, int? bankId})
+      _searchLocal = _dbService.searchQuestions;
+  late Future<void> Function(SearchResult) _saveHistory = (result) async {
+    await _dbService.insertSearchHistory(result);
+  };
+  late Future<SearchResult> Function(String) _searchOnline =
+      _onlineService.search;
+  late Future<bool> Function() _onlineEnabled = () async =>
+      (await SharedPreferences.getInstance()).getBool('enableOnlineSearch') ??
+      true;
+
+  /// 独立依赖用于验证本地优先顺序，不影响应用中的单例。
+  SearchService.forTesting({
+    required Future<List<Question>> Function(String, {int limit, int? bankId})
+        searchLocal,
+    required Future<void> Function(SearchResult) saveHistory,
+    required Future<SearchResult> Function(String) searchOnline,
+    required Future<bool> Function() onlineEnabled,
+  }) {
+    _searchLocal = searchLocal;
+    _saveHistory = saveHistory;
+    _searchOnline = searchOnline;
+    _onlineEnabled = onlineEnabled;
+  }
 
   /// 搜索题目：先精确匹配，再模糊匹配
-  Future<SearchResult> search(String query) async {
+  Future<SearchResult> search(String query, {int? bankId}) async {
+    query = query.trim();
+    if (query.isEmpty) {
+      return SearchResult(
+          question: query, searchTime: DateTime.now(), isFound: false);
+    }
     // 1. 精确匹配
-    final exactResults = await _dbService.searchQuestions(query, limit: 1);
+    final exactResults = await _searchLocal(query, limit: 1, bankId: bankId);
     if (exactResults.isNotEmpty) {
       final result = SearchResult(
         question: query,
@@ -21,14 +54,15 @@ class SearchService {
         searchTime: DateTime.now(),
         isFound: true,
       );
-      await _dbService.insertSearchHistory(result);
+      await _saveHistory(result);
       return result;
     }
 
     // 2. 清洗文本后模糊匹配
     final cleanedQuery = _cleanText(query);
     if (cleanedQuery.isNotEmpty) {
-      final fuzzyResults = await _dbService.searchQuestions(cleanedQuery, limit: 5);
+      final fuzzyResults =
+          await _searchLocal(cleanedQuery, limit: 5, bankId: bankId);
       if (fuzzyResults.isNotEmpty) {
         // 计算相似度，选最佳匹配
         double bestScore = 0;
@@ -51,19 +85,26 @@ class SearchService {
             searchTime: DateTime.now(),
             isFound: true,
           );
-          await _dbService.insertSearchHistory(result);
+          await _saveHistory(result);
           return result;
         }
       }
     }
 
-    // 3. 未找到
+    // 3. 本地全部匹配失败后，才允许联网。
+    if (await _onlineEnabled()) {
+      final result = await _searchOnline(query);
+      await _saveHistory(result);
+      return result;
+    }
+
+    // 4. 未找到
     final result = SearchResult(
       question: query,
       searchTime: DateTime.now(),
       isFound: false,
     );
-    await _dbService.insertSearchHistory(result);
+    await _saveHistory(result);
     return result;
   }
 

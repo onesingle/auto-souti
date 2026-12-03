@@ -12,6 +12,8 @@ import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import com.example.auto_souti.utils.OcrHelper
@@ -38,6 +40,8 @@ class ScreenCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
 
         var instance: ScreenCaptureService? = null
+        @Volatile
+        var onOcrResult: ((String) -> Unit)? = null
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -61,7 +65,7 @@ class ScreenCaptureService : Service() {
                 stopCapture()
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun getScreenMetrics() {
@@ -80,6 +84,11 @@ class ScreenCaptureService : Service() {
 
         val projectionManager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         mediaProjection = projectionManager.getMediaProjection(resultCode, resultData)
+        mediaProjection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                stopCapture()
+            }
+        }, Handler(Looper.getMainLooper()))
 
         imageReader = ImageReader.newInstance(screenWidth, screenHeight, PixelFormat.RGBA_8888, 2)
 
@@ -138,12 +147,12 @@ class ScreenCaptureService : Service() {
         source.copyPixelsFromBuffer(buffer)
 
         val result = Bitmap.createBitmap(source, 0, 0, screenWidth, screenHeight)
-        source.recycle()
+        if (source !== result) source.recycle()
         return result
     }
 
     private fun sendOcrResult(text: String) {
-        // Will be implemented in Task 10 with Platform Channel
+        onOcrResult?.invoke(text)
     }
 
     private fun stopCapture() {

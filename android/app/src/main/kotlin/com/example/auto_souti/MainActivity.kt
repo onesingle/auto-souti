@@ -12,6 +12,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import com.example.auto_souti.services.OverlayService
 import com.example.auto_souti.services.ScreenCaptureService
+import org.json.JSONObject
 
 class MainActivity: FlutterActivity() {
     private val CHANNEL = "com.example.auto_souti/channel"
@@ -19,7 +20,7 @@ class MainActivity: FlutterActivity() {
     private val OVERLAY_PERMISSION_REQUEST_CODE = 1001
     private val MEDIA_PROJECTION_REQUEST_CODE = 1002
     private var eventSink: EventChannel.EventSink? = null
-    private var pendingScreenCapture = false
+    private var pendingScreenCapture: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -27,17 +28,39 @@ class MainActivity: FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "startScreenCapture" -> {
-                    pendingScreenCapture = true
-                    val projectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                    startActivityForResult(projectionManager.createScreenCaptureIntent(), MEDIA_PROJECTION_REQUEST_CODE)
-                    result.success(true)
+                    if (pendingScreenCapture != null) {
+                        result.error("CAPTURE_PENDING", "正在等待录屏授权", null)
+                    } else {
+                        pendingScreenCapture = result
+                        try {
+                            val projectionManager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                            startActivityForResult(projectionManager.createScreenCaptureIntent(), MEDIA_PROJECTION_REQUEST_CODE)
+                        } catch (error: Exception) {
+                            pendingScreenCapture = null
+                            result.error("CAPTURE_FAILED", error.message, null)
+                        }
+                    }
                 }
                 "stopScreenCapture" -> {
                     stopScreenCaptureService()
                     result.success(null)
                 }
                 "showOverlay" -> {
-                    showOverlayService()
+                    val opacity = call.argument<Number>("opacity")?.toFloat() ?: 0.45f
+                    val size = call.argument<String>("size") ?: "中等"
+                    val rememberPosition = call.argument<Boolean>("rememberPosition") ?: true
+                    val display = JSONObject(call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()).toString()
+                    showOverlayService(opacity, size, rememberPosition, display)
+                    result.success(null)
+                }
+                "updateOverlayDisplaySettings" -> {
+                    val display = JSONObject(call.arguments as? Map<*, *> ?: emptyMap<Any, Any>())
+                    OverlayService.instance?.updateDisplaySettings(display)
+                    result.success(null)
+                }
+                "updateOverlayOpacity" -> {
+                    val opacity = call.argument<Number>("opacity")?.toFloat() ?: 0.45f
+                    OverlayService.instance?.updateOpacity(opacity)
                     result.success(null)
                 }
                 "hideOverlay" -> {
@@ -68,10 +91,12 @@ class MainActivity: FlutterActivity() {
             object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     eventSink = events
+                    ScreenCaptureService.onOcrResult = ::sendOcrResult
                 }
 
                 override fun onCancel(arguments: Any?) {
                     eventSink = null
+                    ScreenCaptureService.onOcrResult = null
                 }
             }
         )
@@ -79,17 +104,28 @@ class MainActivity: FlutterActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == MEDIA_PROJECTION_REQUEST_CODE && pendingScreenCapture) {
-            pendingScreenCapture = false
-            if (resultCode == Activity.RESULT_OK && data != null) {
+        if (requestCode == MEDIA_PROJECTION_REQUEST_CODE) {
+            val pendingResult = pendingScreenCapture ?: return
+            pendingScreenCapture = null
+            if (resultCode != Activity.RESULT_OK || data == null) {
+                pendingResult.success(false)
+                return
+            }
+            try {
                 startScreenCaptureService(resultCode, data)
+                pendingResult.success(true)
+            } catch (error: Exception) {
+                pendingResult.error("CAPTURE_FAILED", error.message, null)
             }
         }
-        if (requestCode == OVERLAY_PERMISSION_REQUEST_CODE) {
-            if (checkOverlayPermission()) {
-                showOverlayService()
-            }
-        }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        ScreenCaptureService.onOcrResult = null
+        eventSink = null
+        pendingScreenCapture?.success(false)
+        pendingScreenCapture = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun startScreenCaptureService(resultCode: Int, resultData: Intent) {
@@ -106,15 +142,19 @@ class MainActivity: FlutterActivity() {
     }
 
     private fun stopScreenCaptureService() {
-        val serviceIntent = Intent(this, ScreenCaptureService::class.java).apply {
-            action = ScreenCaptureService.ACTION_STOP
-        }
-        startService(serviceIntent)
+        // onDestroy releases capture resources. Do not create a new service
+        // just to stop it when an exit or a delayed authorization cleans up.
+        stopService(Intent(this, ScreenCaptureService::class.java))
     }
 
-    private fun showOverlayService() {
+    private fun showOverlayService(opacity: Float, size: String, rememberPosition: Boolean, display: String) {
         if (checkOverlayPermission()) {
-            val serviceIntent = Intent(this, OverlayService::class.java)
+            val serviceIntent = Intent(this, OverlayService::class.java).apply {
+                putExtra(OverlayService.EXTRA_OPACITY, opacity)
+                putExtra(OverlayService.EXTRA_SIZE, size)
+                putExtra(OverlayService.EXTRA_REMEMBER_GEOMETRY, rememberPosition)
+                putExtra(OverlayService.EXTRA_DISPLAY_SETTINGS, display)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(serviceIntent)
             } else {

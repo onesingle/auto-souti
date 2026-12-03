@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../models/question_bank.dart';
-import '../models/question.dart';
 import '../services/database_service.dart';
 import '../services/file_import_service.dart';
 import 'question_detail_screen.dart';
@@ -28,6 +28,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
     setState(() => _isLoading = true);
     try {
       final banks = await _dbService.getAllQuestionBanks();
+      if (!mounted) return;
       setState(() {
         _questionBanks = banks;
       });
@@ -45,37 +46,52 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
   }
 
   Future<void> _importQuestionBank() async {
-    final filePath = await _fileService.pickFile();
-    if (filePath == null) return;
-
-    // 显示输入名称对话框
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => const _NameDialog(),
-    );
-    if (name == null || name.trim().isEmpty) return;
-    final trimmedName = name.trim();
-
+    if (_isLoading) return;
     setState(() => _isLoading = true);
-
     try {
-      // 创建题库
+      final filePath = await _fileService.pickFile();
+      if (!mounted || filePath == null) return;
+      final name = await showDialog<String>(
+        context: context,
+        builder: (context) => const _NameDialog(),
+      );
+      if (!mounted || name == null || name.trim().isEmpty) return;
+
+      final preview = await _fileService.previewFile(filePath, 0);
+      if (!mounted) return;
+      if (preview.warnings.isNotEmpty) {
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('导入检查'),
+            content: SingleChildScrollView(
+              child: Text(
+                '发现 ${preview.questions.length} 道有效题目，'
+                '${preview.warnings.length} 行缺少题目或答案。\n\n'
+                '${preview.warnings.take(5).join('\n')}\n\n'
+                '是否跳过这些行，仅导入有效题目？原文件不会修改。',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('导入有效题目'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted || confirmed != true) return;
+      }
+      final questions = preview.questions;
       final bank = QuestionBank(
-        name: trimmedName,
+        name: name.trim(),
         importTime: DateTime.now(),
       );
-      final bankId = await _dbService.insertQuestionBank(bank);
-
-      // 导入题目
-      List<Question> questions;
-      if (filePath.endsWith('.csv')) {
-        questions = await _fileService.importFromCsv(filePath, bankId);
-      } else {
-        questions = await _fileService.importFromExcel(filePath, bankId);
-      }
-
-      await _dbService.insertQuestions(questions);
-      await _dbService.updateQuestionBankCount(bankId);
+      await _dbService.importQuestionBank(bank, questions);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -83,14 +99,35 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         );
       }
 
-      await _loadQuestionBanks();
+      if (mounted) await _loadQuestionBanks();
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导入失败: $e')),
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('题库导入失败'),
+            content: SingleChildScrollView(
+              child: SelectableText(
+                '请确认文件为 CSV 或 XLSX，且包含题目和答案列。\n\n错误详情：\n$e',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: e.toString()));
+                },
+                child: const Text('复制错误'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('关闭'),
+              ),
+            ],
+          ),
         );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -136,7 +173,7 @@ class _QuestionBankScreenState extends State<QuestionBankScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.add),
-            onPressed: _importQuestionBank,
+            onPressed: _isLoading ? null : _importQuestionBank,
           ),
         ],
       ),
