@@ -2,6 +2,10 @@
 
 Flutter + Android 本地题库应用，提供题库导入、题目浏览、练习、手动搜题、搜题记录和录屏 OCR 搜题功能。
 
+## 许可
+
+本项目仅供个人非商业使用，详情见 [LICENSE](LICENSE)。第三方组件仍适用其各自的许可证。
+
 ## 开发运行
 
 - 使用满足 `pubspec.yaml` 约束的 Flutter / Dart SDK。
