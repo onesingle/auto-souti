@@ -1,6 +1,6 @@
 个人及非商业使用许可
 
-版权所有 © 2026 auto-souti 项目相关原始内容的著作权人。
+版权所有 © 2026 onesingle。
 
 本许可仅适用于本仓库中由相应著作权人拥有并有权许可的原创代码、文档和其他内容（以下简称“本软件”）。第三方组件、素材及文件仍受其各自许可证或权利声明约束，不因本许可而改变。
 
@@ -9,11 +9,13 @@
 除非取得相应著作权人的事先书面许可，您不得：
 
 1. 将本软件用于商业、营利、雇佣、客户交付或任何组织、企业及他人业务用途，包括代表组织或企业使用；
-2. 出售、出租、再许可、分发、公开发布、托管或以其他方式向他人提供本软件或其修改版本；
+2. 出售、出租、再许可本软件或其修改版本，或将其分发、公开发布、托管或以其他方式向他人提供；但在代码托管平台上为个人学习、查看目的对本仓库进行 fork 的，不视为违反本项，前提是该 fork 仅限个人使用，不得再分发、公开传播或用于任何商业用途；
 3. 移除或更改本软件中的版权、许可或来源声明；
 4. 将本软件或其任何部分作为服务、产品或其他商业活动的一部分提供或使用。
 
 除本许可明确授予的权利外，所有权利均由相应权利人保留。本许可不授予商标权，也不授予第三方组件的额外权利。
+
+违反本许可任何条款的，被许可人依据本许可获得的授权自违反之日起自动终止。授权终止后，被许可人须立即停止使用、分发和公开本软件，并删除已获得的副本（法律另有规定的除外）。终止不影响著作权人就违约行为依法追究责任的权利。
 
 本软件按“现状”提供，不附带任何明示或默示保证。在适用法律允许的最大范围内，著作权人不对因使用或无法使用本软件而产生的损失承担责任。
 
@@ -22,7 +24,7 @@ English translation
 
 Personal and Non-Commercial Use License
 
-Copyright (c) 2026 the respective copyright holders of original materials in the auto-souti project.
+Copyright (c) 2026 onesingle.
 
 This license applies only to original code, documentation, and other materials in this repository that the respective copyright holders own and are authorized to license (the "Software"). Third-party components, assets, and files remain subject to their own licenses or notices, which are not changed by this license.
 
@@ -31,11 +33,13 @@ Subject to this license, the copyright holders grant each natural person a limit
 Without prior written permission from the relevant copyright holder, you may not:
 
 1. Use the Software for commercial, revenue-generating, employment, client-delivery, or other organizational or business purposes, including use on behalf of an organization or business;
-2. Sell, rent, sublicense, distribute, publish, host, or otherwise make the Software or modified versions available to others;
+2. Sell, rent, or sublicense the Software or modified versions, or distribute, publish, host, or otherwise make the Software or modified versions available to others; provided that forking this repository on a code-hosting platform solely for personal study or viewing does not violate this item, as long as such fork is for personal use only and is not further distributed, publicly shared, or used for any commercial purpose;
 3. Remove or alter copyright, license, or attribution notices in the Software; or
 4. Provide or use the Software or any part of it as part of a service, product, or other commercial activity.
 
 All rights not expressly granted by this license are reserved by the relevant rights holders. This license grants no trademark rights and no additional rights in third-party components.
+
+If you violate any term of this License, the rights granted to you under this License terminate automatically on the date of the violation. Upon termination, you must immediately stop using, distributing, and making available the Software, and delete copies you have obtained, except as otherwise required by law. Termination does not affect the Copyright Holder's right to pursue liability for the breach under applicable law.
 
 The Software is provided "AS IS," without warranties of any kind, express or implied. To the maximum extent permitted by applicable law, the copyright holders shall not be liable for damages arising from the use or inability to use the Software.
 
